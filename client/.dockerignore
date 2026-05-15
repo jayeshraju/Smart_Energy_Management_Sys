@@ -1,0 +1,10 @@
+node_modules
+npm-debug.log
+dist
+build
+.git
+.gitignore
+.env
+.env.local
+.vscode
+README.md

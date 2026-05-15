@@ -101,7 +101,7 @@ export default function Prediction({ history }) {
             {/* Insights */}
             <div className="grid-2" style={{ marginBottom: '1.25rem' }}>
                 <div className="glass-card chart-card">
-                    <div className="chart-title"><span>💡 Smart Insights</span></div>
+                    <div className="chart-title"><span>💡 Smart Insights 123</span></div>
                     {prediction?.insights?.map((ins, i) => (
                         <div key={i} className="insight-card" style={{ animationDelay: `${i * 0.08}s` }}>
                             <span className="insight-icon">{ins.icon}</span>

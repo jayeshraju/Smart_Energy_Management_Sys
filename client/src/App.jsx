@@ -45,7 +45,7 @@ export default function App() {
         {/* Logo */}
         <div className="sidebar-logo">
           <div className="logo-icon"></div>
-          <h1>Smart<span>Energy WORKING CI/CD</span></h1>
+          <h1>Smart<span>Energy WORKING CI/CD123</span></h1>
         </div>
 
         {/* Main Pages */}

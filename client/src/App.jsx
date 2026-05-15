@@ -44,7 +44,7 @@ export default function App() {
       <aside className="sidebar">
         {/* Logo */}
         <div className="sidebar-logo">
-          <div className="logo-icon">⚡</div>
+          <div className="logo-icon"></div>
           <h1>Smart<span>Energy WORKING CI/CD</span></h1>
         </div>
 

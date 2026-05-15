@@ -1,162 +1,52 @@
-name: Build and Deploy
+name: Deploy to EC2
 
 on:
   push:
-    branches: [ main, develop ]
-  pull_request:
-    branches: [ main, develop ]
-
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+    branches:
+      - main
 
 jobs:
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 1: Test & Lint Backend
-  # ────────────────────────────────────────────────────────────────────────────
-  test-backend:
+  deploy:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./server
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Deploy to EC2 via SSH
+        uses: appleboy/ssh-action@master
+
         with:
-          node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: server/package-lock.json
+          host: 13.60.185.17
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
 
-      - name: Install dependencies
-        run: npm ci
+          script: |
+            cd /home/ubuntu/Smart_Energy_Management_Sys
 
-      - name: Run linter
-        run: npm run lint --if-present
-        continue-on-error: true
+            echo "Pulling latest code..."
+            git pull origin main
 
-      - name: Run tests
-        run: npm test --if-present
-        continue-on-error: true
+            echo "Installing frontend dependencies..."
+            cd client
+            npm install
 
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 2: Build & Verify Frontend
-  # ────────────────────────────────────────────────────────────────────────────
-  build-frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./client
+            echo "Building frontend..."
+            npm run build
 
-    steps:
-      - uses: actions/checkout@v4
+            echo "Fixing nginx path..."
+            sudo sed -i 's|root .*;|root /home/ubuntu/Smart_Energy_Management_Sys/client/dist;|' /etc/nginx/sites-available/default
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: client/package-lock.json
+            echo "Setting permissions..."
+            sudo chmod +x /home/ubuntu
+            sudo chmod +x /home/ubuntu/Smart_Energy_Management_Sys
+            sudo chmod +x /home/ubuntu/Smart_Energy_Management_Sys/client
+            sudo chmod -R 755 /home/ubuntu/Smart_Energy_Management_Sys/client/dist
 
-      - name: Install dependencies
-        run: npm ci
+            echo "Testing nginx..."
+            sudo nginx -t
 
-      - name: Run linter
-        run: npm run lint --if-present
-        continue-on-error: true
+            echo "Restarting nginx..."
+            sudo systemctl restart nginx
 
-      - name: Build frontend
-        run: npm run build
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 3: Build & Push Docker Images (only on main push)
-  # ────────────────────────────────────────────────────────────────────────────
-  build-and-push:
-    needs: [test-backend, build-frontend]
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Build and push backend image
-      - name: Build and push backend image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./server
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      # Build and push frontend image
-      - name: Build and push frontend image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./client
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 4: Deploy to Render (only on main push)
-  # ────────────────────────────────────────────────────────────────────────────
-  deploy-render:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy Backend to Render
-        run: |
-          curl -X POST "https://api.render.com/deploy/srv-${{ secrets.RENDER_BACKEND_SERVICE_ID }}?key=${{ secrets.RENDER_API_KEY }}"
-
-      - name: Deploy Frontend to Render
-        run: |
-          curl -X POST "https://api.render.com/deploy/srv-${{ secrets.RENDER_FRONTEND_SERVICE_ID }}?key=${{ secrets.RENDER_API_KEY }}"
-
-      - name: Deployment Summary
-        run: |
-          echo "✅ Deployment Complete!"
-          echo "Backend: https://${{ secrets.RENDER_BACKEND_URL }}"
-          echo "Frontend: https://${{ secrets.RENDER_FRONTEND_URL }}"
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 5: Notify on Failure
-  # ────────────────────────────────────────────────────────────────────────────
-  notify-failure:
-    runs-on: ubuntu-latest
-    if: failure()
-    needs: [test-backend, build-frontend, build-and-push, deploy-render]
-
-    steps:
-      - name: Send Slack Notification
-        uses: 8398a7/action-slack@v3
-        with:
-          status: ${{ job.status }}
-          text: 'Deployment failed! Check workflow logs.'
-          webhook_url: ${{ secrets.SLACK_WEBHOOK }}
-        if: always()
+            echo "Deployment successful!"

@@ -2,20 +2,30 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+This repository does not currently publish a maintained security-support
+matrix. Check the repository's GitHub Releases and release notes for any
+explicitly supported versions.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+Unless a release is explicitly marked as supported, do not assume that it
+receives security fixes. The default branch represents ongoing development
+and may change without a release.
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Please do not report suspected vulnerabilities in public issues or pull
+requests.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+1. If GitHub's **Private vulnerability reporting** feature is enabled for
+   this repository, use it to submit a report privately.
+2. If private vulnerability reporting is unavailable, contact the repository
+   owner through their GitHub profile and request a private channel for
+   sharing the details.
+
+Include the affected version or commit, the impact, and clear reproduction
+steps where possible. Avoid including real credentials, personal data, or
+other secrets in the report.
+
+The maintainer will review the report and follow up through the private
+channel. A fix, disclosure timeline, and affected-version guidance will be
+coordinated after the issue has been assessed. No response-time or support
+guarantee is currently published.

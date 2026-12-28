@@ -116,7 +116,9 @@ app.post("/devices/:id/toggle", (req, res) => {
 app.post("/energy", (req, res) => {
     // Endpoint for real ESP32 POST payload
     const { voltage, current, power, energy } = req.body;
-    if (!power) return res.status(400).json({ error: "power field required" });
+    if (typeof power !== "number" || !Number.isFinite(power)) {
+        return res.status(400).json({ error: "power must be a finite number" });
+    }
     const frame = { timestamp: new Date().toISOString(), voltage, current, power, energy, source: "esp32" };
     io.emit("energy_data", frame);
     res.json({ ok: true });

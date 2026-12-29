@@ -75,8 +75,17 @@ app.get("/alerts", async (_, res) => {
 
 app.post("/alerts/:id/read", async (req, res) => {
     try {
+        const alertIdParam = req.params.id;
+        if (!/^\d+$/.test(alertIdParam)) {
+            return res.status(400).json({ error: "Alert id must be a positive integer" });
+        }
+        const requestedAlertId = Number(alertIdParam);
+        if (!Number.isSafeInteger(requestedAlertId) || requestedAlertId < 1) {
+            return res.status(400).json({ error: "Alert id must be a positive integer" });
+        }
+
         const alert = await Alert.findOneAndUpdate(
-            { id: parseInt(req.params.id) },
+            { id: requestedAlertId },
             { read: true },
             { new: true }
         );
